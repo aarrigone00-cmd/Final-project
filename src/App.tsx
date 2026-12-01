@@ -226,7 +226,7 @@ export default function App() {
   );
 
   return (
-    <>
+    <div className="relative isolate min-h-screen overflow-x-clip">
       <Background />
       <div className="mx-auto w-full max-w-page px-4 sm:px-6 lg:px-8">
         <Header asOf={asOf} />
@@ -334,6 +334,6 @@ export default function App() {
         {alertMsg}
       </div>
       <Toast toast={toast} />
-    </>
+    </div>
   );
 }

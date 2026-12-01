@@ -203,7 +203,19 @@
 
 /* ---------- 4. Base ---------- */
 @layer base {
-  html { background: var(--bg-base); color: var(--ink); }
+  /* Full-document color wash under the fixed aurora layer, so the whole page stays
+     tinted in full-page captures, print, and mobile overscroll (not just the first screen). */
+  html {
+    color: var(--ink);
+    min-height: 100%;
+    background-color: var(--bg-base);
+    background-image:
+      radial-gradient(40rem 40rem at 0% 0%, color-mix(in srgb, var(--blob-1) 45%, transparent), transparent 70%),
+      radial-gradient(36rem 36rem at 100% 30%, color-mix(in srgb, var(--blob-2) 40%, transparent), transparent 70%),
+      radial-gradient(36rem 36rem at 0% 65%, color-mix(in srgb, var(--blob-4) 35%, transparent), transparent 70%),
+      radial-gradient(40rem 40rem at 70% 100%, color-mix(in srgb, var(--blob-3) 40%, transparent), transparent 70%);
+    background-repeat: no-repeat;
+  }
   body { @apply font-sans text-body antialiased; font-feature-settings: "cv11", "ss01"; }
   .num, td[data-num], [data-figure] { font-variant-numeric: tabular-nums; }
   :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
