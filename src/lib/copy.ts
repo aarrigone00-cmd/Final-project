@@ -102,6 +102,7 @@ export const TABLE = {
     id: { label: "Contract ID", tip: "The government's ID number for this contract. Click to see full details on USAspending.gov." },
     recipient: { label: "Company / organization", tip: "The business or organization that received the contract." },
     agency: { label: "Agency that awarded it", tip: "The agency that signed the contract." },
+    naics: { label: "Industry (NAICS)", tip: "The industry code assigned to the work." },
     start: { label: "Start date", tip: "When work on the contract began (period of performance start)." },
     end: {
       label: "End date",

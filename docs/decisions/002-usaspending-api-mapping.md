@@ -206,7 +206,7 @@ Fixtures: `spending_by_category_recipient.json` (DoD FY2025), `spending_by_categ
 {
   "filters": { ...BASE_FILTERS(fy) },
   "fields": ["Award ID", "Recipient Name", "Award Amount", "Awarding Agency",
-             "Start Date", "End Date", "Description", "generated_internal_id"],
+             "Start Date", "End Date", "Description", "generated_internal_id", "NAICS"],
   "sort": "Award Amount",
   "order": "desc",
   "limit": 25,
@@ -214,23 +214,26 @@ Fixtures: `spending_by_category_recipient.json` (DoD FY2025), `spending_by_categ
   "spending_level": "awards"
 }
 ```
-Verified (contract): all eight field names are valid for contract searches (`Start Date`, `End Date`, `Award Amount` are listed as contract-specific). `sort` must be one of the requested fields. `order` is `asc`/`desc`. `limit` defaults to 10.
+Verified (contract): all nine field names are valid (`NAICS` is listed as a contract-only field) for contract searches (`Start Date`, `End Date`, `Award Amount` are listed as contract-specific). `sort` must be one of the requested fields. `order` is `asc`/`desc`. `limit` defaults to 10.
 Response (verified): `{spending_level, limit, results[], page_metadata{page, hasNext, last_record_unique_id?, last_record_sort_value?}, messages?}`. Each row is keyed by the requested field names, plus `internal_id` (number). When `Awarding Agency` is requested, the row also includes `awarding_agency_id` and `agency_slug`.
+`NAICS` shape (verified from the API source, `usaspending_api/search/v2/views/spending_by_award.py`; the contract does not document it): an object `{"code": string|null, "description": string|null}`. The function also accepts a bare string/number (taken as the code) or a missing value (both null).
 
 | App field | Source |
 |---|---|
 | `awards[].id` | `"Award ID"` (PIID shown to users) |
-| `awards[].internalId` | `generated_internal_id` → link `https://www.usaspending.gov/award/<internalId>` |
+| `awards[].internalId` | `generated_internal_id` → link `https://www.usaspending.gov/award/<internalId>`; null (never `""`) when missing or blank |
 | `awards[].recipient` | `"Recipient Name"` |
 | `awards[].agency` | `"Awarding Agency"` |
 | `awards[].amount` | `"Award Amount"` |
 | `awards[].startDate` | `"Start Date"` (`YYYY-MM-DD` or null) |
 | `awards[].endDate` | `"End Date"` (`YYYY-MM-DD` or null) |
 | `awards[].description` | `"Description"` (nullable) |
+| `awards[].naicsCode` | `"NAICS".code` (nullable) |
+| `awards[].naicsDescription` | `"NAICS".description` (nullable) |
 
 Important (inferred): `"Award Amount"` is the award's **total obligated amount over its whole life**, not just what was obligated in the selected FY. The FY filter decides *which* awards appear, meaning awards with activity in that FY. So the top-25 table can show amounts larger than the FY total for a small recipient. Felix should label the column "Total award obligations" or something similar.
 
-Fixture: `netlify/functions/_fixtures/spending_by_award.json` (DoD FY2025, 25 rows; one row has a null `Description`)
+Fixture: `netlify/functions/_fixtures/spending_by_award.json` (DoD FY2025, 25 rows with `NAICS` objects; one row has a null `Description` and null `NAICS`; one row has a null `generated_internal_id`)
 
 ### 3.6 `asOf` → `GET /api/v2/awards/last_updated/` (optional)
 Verified (contract): response `{"last_updated": string}`. It is an empty string when there is no data. Inferred: the format is `MM/DD/YYYY`.

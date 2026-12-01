@@ -51,12 +51,15 @@ api.usaspending.gov/api/v2/...  (public, no key)
   {"summary":{"totalObligated","awardCount","averageAward"},
    "byYear":[{"fy","amount"}],
    "top":{"kind":"recipient"|"agency","items":[{"name","amount"}]},   // up to 10
-   "awards":[{"id","internalId","recipient","agency","amount","startDate","endDate","description"}], // up to 25
+   "awards":[{"id","internalId","recipient","agency","amount","startDate","endDate","description","naicsCode","naicsDescription"}], // up to 25
    "asOf"}
   ```
 - `top.kind` is `"recipient"` when searching by agency or NAICS, `"agency"` when
   searching by recipient.
-- Award link out: `https://www.usaspending.gov/award/<internalId>`.
+- Award link out: `https://www.usaspending.gov/award/<internalId>`. `internalId` is
+  `string | null`: null (never `""`) when USAspending has no internal id; then show no link.
+- `naicsCode` / `naicsDescription` are `string | null` (the award's NAICS, e.g.
+  `"541512"` / `"COMPUTER SYSTEMS DESIGN SERVICES"`); null when USAspending has none.
 - Errors: HTTP 4xx/5xx with `{"error":"<plain-language message>"}`. The
   frontend shows `error` text as-is.
 - Upstream endpoint per function: see `docs/decisions/002` (Quinn).

@@ -52,9 +52,11 @@ export interface TopBreakdown {
 
 export interface Award {
   id: string; // PIID shown to users
-  internalId: string; // link: https://www.usaspending.gov/award/<internalId>
+  internalId: string | null; // link: https://www.usaspending.gov/award/<internalId>; null = no link
   recipient: string;
   agency: string;
+  naicsCode: string | null; // e.g. "541512"
+  naicsDescription: string | null; // e.g. "Computer Systems Design Services"
   amount: number;
   startDate: string | null;
   endDate: string | null;

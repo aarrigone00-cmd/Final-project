@@ -9,7 +9,7 @@ import type { Award, SearchRequest, SearchResponse, SearchType, TopItem, YearAmo
 const CONTRACT_TYPES = ["A", "B", "C", "D"];
 const AWARD_FIELDS = [
   "Award ID", "Recipient Name", "Award Amount", "Awarding Agency",
-  "Start Date", "End Date", "Description", "generated_internal_id",
+  "Start Date", "End Date", "Description", "generated_internal_id", "NAICS",
 ];
 
 /** The one search filter for this type (002 section 1.3). */
@@ -32,7 +32,18 @@ const num = (v: unknown): number => {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : 0;
 };
-const strOrNull = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+const strOrNull = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
+
+/** Upstream "NAICS" is {code, description} (002 section 3); tolerate a bare string or missing value. */
+function naicsOf(v: unknown): { naicsCode: string | null; naicsDescription: string | null } {
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    const code = typeof o.code === "number" ? String(o.code) : strOrNull(o.code);
+    return { naicsCode: code, naicsDescription: strOrNull(o.description) };
+  }
+  if (typeof v === "number") return { naicsCode: String(v), naicsDescription: null };
+  return { naicsCode: strOrNull(v), naicsDescription: null };
+}
 
 /** "11/28/2026" -> "2026-11-28"; otherwise today's date. */
 function toIsoDate(lastUpdated: unknown): string {
@@ -97,13 +108,14 @@ export default async (req: Request): Promise<Response> => {
       .slice(0, 25)
       .map((r: any) => ({
         id: strOrNull(r?.["Award ID"]) ?? "Unknown",
-        internalId: String(r?.generated_internal_id ?? ""),
+        internalId: strOrNull(r?.generated_internal_id),
         recipient: strOrNull(r?.["Recipient Name"]) ?? "Unknown",
         agency: strOrNull(r?.["Awarding Agency"]) ?? "Unknown",
         amount: num(r?.["Award Amount"]),
         startDate: strOrNull(r?.["Start Date"]),
         endDate: strOrNull(r?.["End Date"]),
         description: strOrNull(r?.["Description"]),
+        ...naicsOf(r?.["NAICS"]),
       }));
 
     const body: SearchResponse = {

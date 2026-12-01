@@ -4,15 +4,29 @@ import type { Award } from "../lib/types";
 import { ExternalIcon, SearchXIcon } from "./Icons";
 import { InfoTip } from "./InfoTip";
 
-const awardUrl = (a: Award) => `https://www.usaspending.gov/award/${encodeURIComponent(a.internalId)}`;
+const awardUrl = (internalId: string) => `https://www.usaspending.gov/award/${encodeURIComponent(internalId)}`;
 
-function AwardLink({ a }: { a: Award }) {
+/** "541512 — Computer Systems Design Services"; null when nothing is known. */
+export function naicsText(a: Award): string | null {
+  const code = a.naicsCode?.trim() || null;
+  const desc = a.naicsDescription?.trim() || null;
+  if (code && desc) return `${code} — ${desc}`;
+  return code ?? desc;
+}
+
+/** Contract ID: a link to the USAspending award page, or plain text when there is no internal ID (bug #8). */
+function AwardLink({ a, touch = false }: { a: Award; touch?: boolean }) {
+  if (!a.internalId) {
+    return <span className="font-mono text-caption text-ink">{a.id}</span>;
+  }
   return (
     <a
-      href={awardUrl(a)}
+      href={awardUrl(a.internalId)}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 rounded-[4px] font-mono text-caption text-accent-text hover:underline"
+      className={`inline-flex items-center gap-1 rounded-[4px] font-mono text-caption text-accent-text hover:underline ${
+        touch ? "min-h-11 pr-2" : ""
+      }`}
     >
       {a.id}
       <ExternalIcon className="size-3.5 shrink-0" />
@@ -59,7 +73,7 @@ export function AwardsTable({ awards, fy }: { awards: Award[]; fy: number }) {
         <>
           {/* Desktop / tablet table */}
           <div className="fade-edge-right hidden overflow-x-auto sm:block lg:[mask-image:none]">
-            <table className="w-full min-w-[760px] text-body">
+            <table className="w-full min-w-[900px] text-body">
               <caption className="sr-only">{title}</caption>
               <thead className="text-caption font-semibold uppercase tracking-[0.04em] text-ink-2">
                 <tr>
@@ -74,6 +88,9 @@ export function AwardsTable({ awards, fy }: { awards: Award[]; fy: number }) {
                   </th>
                   <th scope="col" className={th}>
                     {head(c.agency)}
+                  </th>
+                  <th scope="col" className={th}>
+                    {head(c.naics)}
                   </th>
                   <th scope="col" className={th}>
                     {head(c.start)}
@@ -98,11 +115,14 @@ export function AwardsTable({ awards, fy }: { awards: Award[]; fy: number }) {
                     <td className="sticky left-0 bg-surface-strong px-3 py-3 align-top">
                       <AwardLink a={a} />
                     </td>
-                    <td className="max-w-[15rem] truncate px-3 py-3 align-top font-medium text-ink" title={a.recipient}>
+                    <td className="max-w-[12rem] truncate px-3 py-3 align-top font-medium text-ink" title={a.recipient}>
                       {a.recipient}
                     </td>
-                    <td className="max-w-[13rem] truncate px-3 py-3 align-top text-ink-2" title={a.agency}>
+                    <td className="max-w-[10rem] truncate px-3 py-3 align-top text-ink-2" title={a.agency}>
                       {a.agency}
+                    </td>
+                    <td className="max-w-[13rem] truncate px-3 py-3 align-top text-ink-2" title={naicsText(a) ?? undefined}>
+                      {naicsText(a) ?? "—"}
                     </td>
                     <td data-num className="whitespace-nowrap px-3 py-3 align-top text-ink-2">
                       {date(a.startDate)}
@@ -134,10 +154,14 @@ export function AwardsTable({ awards, fy }: { awards: Award[]; fy: number }) {
                   </span>
                 </div>
                 <p className="text-caption text-ink-2">{a.agency}</p>
+                <p className="truncate text-caption text-ink-2" title={naicsText(a) ?? undefined}>
+                  <span className="sr-only">{c.naics.label}: </span>
+                  {naicsText(a) ?? "—"}
+                </p>
                 <p className="text-caption text-ink-2 tabular-nums">
                   {date(a.startDate)} – {date(a.endDate)}
                 </p>
-                <AwardLink a={a} />
+                <AwardLink a={a} touch />
               </li>
             ))}
           </ol>

@@ -43,13 +43,16 @@ export interface TopItem {
 
 export interface Award {
   id: string;
-  internalId: string;
+  /** null when USAspending has no generated_internal_id (no link out). */
+  internalId: string | null;
   recipient: string;
   agency: string;
   amount: number;
   startDate: string | null;
   endDate: string | null;
   description: string | null;
+  naicsCode: string | null;
+  naicsDescription: string | null;
 }
 
 export interface SearchResponse {
