@@ -80,6 +80,30 @@ function relPath(p: string): string {
 }
 
 /** One plain-language line for a built-in tool call. */
+/** Infinitive wording, e.g. "run: git push …", for "Wants to …" / "Was not allowed to …". */
+export function toolAction(name: string, input: Record<string, unknown>): string {
+  switch (name) {
+    case "bash":
+      return `run: ${short(str(input.command)) || "a command"}`;
+    case "read":
+      return `read: ${relPath(str(input.file_path))}`;
+    case "write":
+      return `write: ${relPath(str(input.file_path))}`;
+    case "edit":
+      return `edit: ${relPath(str(input.file_path))}`;
+    case "glob":
+      return `look for files matching: ${short(str(input.pattern))}`;
+    case "grep":
+      return `search the code for: "${short(str(input.pattern), 60)}"`;
+    case "web_search":
+      return `search the web for: "${short(str(input.query), 80)}"`;
+    case "web_fetch":
+      return `open: ${short(str(input.url))}`;
+    default:
+      return `use: ${name}`;
+  }
+}
+
 export function summarizeTool(name: string, input: Record<string, unknown>): string {
   switch (name) {
     case "bash":
@@ -170,13 +194,13 @@ export function mapEvents(events: SessionEvent[], ctx: MapContext): UiEvent[] {
       }
       case "agent.tool_use":
       case "agent.mcp_tool_use": {
-        const summary = summarizeTool(e.name, e.input);
         if (e.evaluated_permission === "ask") {
-          out.push({ id, at, kind: "approval", agent: who(e), toolUseId: e.id, text: `Wants to: ${summary}`, resolved: confirmed.has(e.id) });
+          const text = `Wants to ${toolAction(e.name, e.input)}`;
+          out.push({ id, at, kind: "approval", agent: who(e), toolUseId: e.id, text, resolved: confirmed.has(e.id) });
         } else if (e.evaluated_permission === "deny") {
-          out.push({ id, at, kind: "activity", agent: who(e), text: `Was not allowed to: ${summary}` });
+          out.push({ id, at, kind: "activity", agent: who(e), text: `Was not allowed to ${toolAction(e.name, e.input)}` });
         } else {
-          out.push({ id, at, kind: "activity", agent: who(e), text: summary });
+          out.push({ id, at, kind: "activity", agent: who(e), text: summarizeTool(e.name, e.input) });
         }
         break;
       }
@@ -287,8 +311,8 @@ export function mapThreadEvents(events: SessionEvent[], persona: string): UiEven
     const at = e.processed_at ?? new Date().toISOString();
     if (e.type === "agent.tool_use" || e.type === "agent.mcp_tool_use") {
       if (e.evaluated_permission === "ask") continue;
-      const summary = summarizeTool(e.name, e.input);
-      const text = e.evaluated_permission === "deny" ? `Was not allowed to: ${summary}` : summary;
+      const text =
+        e.evaluated_permission === "deny" ? `Was not allowed to ${toolAction(e.name, e.input)}` : summarizeTool(e.name, e.input);
       out.push({ id: e.id, at, kind: "activity", agent: persona, text });
     } else if (e.type === "agent.message") {
       const text = textOf(e.content);

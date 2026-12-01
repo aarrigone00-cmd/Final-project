@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CheckIcon, ExternalIcon, Spinner } from "../../components/Icons";
 import { agentVars, byPersona, timeLabel } from "../agents";
 import { Markdown, safeHref } from "../markdown";
@@ -69,7 +69,7 @@ export function DelegationLine({ e, agents }: { e: Ev<"delegation">; agents: Tea
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panel}
-        className="press group flex w-full min-h-9 items-center gap-2 rounded-sm px-2 py-1 text-left text-caption text-ink-2 hover:bg-row-hover"
+        className="press group flex w-full min-h-11 sm:min-h-9 items-center gap-2 rounded-sm px-2 py-1 text-left text-caption text-ink-2 hover:bg-row-hover"
       >
         <ChevronRight className={`size-3.5 shrink-0 transition-transform duration-150 ${open ? "rotate-90" : ""}`} />
         <Avatar agent={byPersona(agents, e.from) ?? { key: e.from, persona: e.from }} size="sm" />
@@ -116,7 +116,7 @@ export function ActivityGroup({ events }: { events: Ev<"activity">[] }) {
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls={panel}
-          className="press mt-0.5 ml-1 min-h-8 rounded-sm px-2 text-caption font-medium text-accent-text hover:bg-row-hover"
+          className="press mt-0.5 ml-1 min-h-11 sm:min-h-8 rounded-sm px-2 text-caption font-medium text-accent-text hover:bg-row-hover"
         >
           {open ? "Show fewer steps" : `Show ${hidden} earlier step${hidden === 1 ? "" : "s"}`}
         </button>
@@ -138,6 +138,13 @@ export function ApprovalCard({
   const [decision, setDecision] = useState<null | boolean>(null);
   const [error, setError] = useState<string | null>(null);
   const resolved = e.resolved || decision !== null;
+  const answeredRef = useRef<HTMLParagraphElement>(null);
+
+  // After Allow/Deny the buttons disappear; move focus to the answer line so keyboard and
+  // screen-reader users keep their place instead of landing at the top of the page.
+  useEffect(() => {
+    if (decision !== null) answeredRef.current?.focus();
+  }, [decision]);
 
   async function decide(allow: boolean) {
     setBusy(allow ? "allow" : "deny");
@@ -164,7 +171,7 @@ export function ApprovalCard({
       </p>
       <Markdown text={e.text} className="mt-2 text-body text-ink" />
       {resolved ? (
-        <p className="mt-3 inline-flex items-center gap-1.5 text-caption text-ink-2">
+        <p ref={answeredRef} tabIndex={-1} className="mt-3 inline-flex items-center gap-1.5 rounded-sm text-caption text-ink-2">
           <CheckIcon className="size-3.5 text-success" />
           {decision === null ? "Answered." : decision ? "You allowed this." : "You denied this."}
         </p>

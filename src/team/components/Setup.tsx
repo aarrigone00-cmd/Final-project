@@ -4,7 +4,10 @@ import { teamApi, TeamApiError } from "../api";
 import { ENV_NAMES, type TeamStatus } from "../types";
 import { SparkIcon } from "./TeamIcons";
 
-const MAX_ROUNDS = 8;
+/** Upper bound on automatic rounds (each is one ~10 s function call). */
+const MAX_ROUNDS = 12;
+/** Stop after this many rounds in a row that made no progress. */
+const MAX_STALLS = 2;
 
 /** Plain-language list of missing Netlify environment variables, from `status.configured`. */
 export function missingEnv(configured: TeamStatus["configured"] | undefined): string[] {
@@ -38,21 +41,33 @@ export function Setup({
     setBusy(true);
     setError(null);
     try {
-      // Setup resumes where it left off; keep clicking for the user while each round makes progress.
+      // Setup resumes where it left off; keep clicking for the user while rounds make progress.
+      // Progress = agents the server reports as `ready: true` (the list always has all of them).
       let last = -1;
+      let stalls = 0;
+      let lastError: string | undefined;
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const res = await teamApi.setup();
-        const n = Array.isArray(res.agents) ? res.agents.length : 0;
-        setDone(Math.min(n, total));
         if (res.ready) {
           setDone(total);
           onReady();
           return;
         }
-        if (n <= last) break;
-        last = n;
+        const n = Array.isArray(res.agents) ? res.agents.filter((a) => a?.ready === true).length : 0;
+        setDone(Math.min(n, total));
+        lastError = typeof res.error === "string" && res.error.trim() ? res.error : undefined;
+        // The first round may only create the shared environment (no agent ready yet), so
+        // allow a couple of rounds without new agents before giving up — sooner if the server
+        // reported a problem.
+        if (n > last) stalls = 0;
+        else stalls++;
+        last = Math.max(last, n);
+        if (stalls >= (lastError ? 1 : MAX_STALLS)) break;
       }
-      setError("Setup is taking longer than expected. Press the button again to continue where it left off.");
+      setError(
+        lastError ??
+          "Setup is taking longer than expected. Press the button again to continue where it left off.",
+      );
     } catch (e) {
       if (e instanceof TeamApiError && e.status === 401) return onAuthLost();
       setError(e instanceof Error ? e.message : "Setup failed. Press the button again to continue.");

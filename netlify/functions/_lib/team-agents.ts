@@ -196,15 +196,22 @@ export function publicAgents(cfg?: TeamConfig) {
 
 // ---------------------------------------------------------------- setup
 
+export interface SetupCallOptions {
+  /** Abort the call after this many ms, so it can't outlive the function's time limit. */
+  timeoutMs?: number;
+}
+
 export interface SetupDeps {
-  createEnvironment(params: EnvironmentCreateParams): Promise<{ id: string }>;
-  updateEnvironment(id: string, params: EnvironmentCreateParams): Promise<unknown>;
-  createAgent(params: AgentCreateParams): Promise<AgentRef>;
+  createEnvironment(params: EnvironmentCreateParams, opts?: SetupCallOptions): Promise<{ id: string }>;
+  updateEnvironment(id: string, params: EnvironmentCreateParams, opts?: SetupCallOptions): Promise<unknown>;
+  createAgent(params: AgentCreateParams, opts?: SetupCallOptions): Promise<AgentRef>;
   /** Unconditional update (no `version`): this setup owns the agents' definitions. */
-  updateAgent(id: string, params: AgentCreateParams): Promise<AgentRef>;
+  updateAgent(id: string, params: AgentCreateParams, opts?: SetupCallOptions): Promise<AgentRef>;
   save(cfg: TeamConfig): Promise<void>;
   /** True while there is time to start another API call. */
   hasTime(): boolean;
+  /** Timeout for a call starting now, so it ends before the hard deadline. */
+  callTimeoutMs?(): number;
 }
 
 export interface SetupResult {
@@ -222,13 +229,17 @@ export async function runSetup(cfg: TeamConfig, deps: SetupDeps): Promise<SetupR
   let saving: Promise<void> = Promise.resolve();
   const save = () => (saving = saving.then(() => deps.save(cfg)));
   const errors: string[] = [];
+  const opts = (): SetupCallOptions | undefined => {
+    const ms = deps.callTimeoutMs?.();
+    return ms ? { timeoutMs: ms } : undefined;
+  };
 
   const syncAgent = async (m: TeamMember, params: AgentCreateParams) => {
     const hash = configHash(params);
     const existing = cfg.agents[m.key];
     if (existing && existing.hash === hash) return;
     if (!deps.hasTime()) return;
-    const ref = existing ? await deps.updateAgent(existing.id, params) : await deps.createAgent(params);
+    const ref = existing ? await deps.updateAgent(existing.id, params, opts()) : await deps.createAgent(params, opts());
     cfg.agents[m.key] = { id: ref.id, version: ref.version, hash };
     await save();
   };
@@ -238,13 +249,13 @@ export async function runSetup(cfg: TeamConfig, deps: SetupDeps): Promise<SetupR
     const envHash = configHash(env);
     if (!cfg.environmentId) {
       if (deps.hasTime()) {
-        const created = await deps.createEnvironment(env);
+        const created = await deps.createEnvironment(env, opts());
         cfg.environmentId = created.id;
         cfg.environmentHash = envHash;
         await save();
       }
     } else if (cfg.environmentHash !== envHash && deps.hasTime()) {
-      await deps.updateEnvironment(cfg.environmentId, env);
+      await deps.updateEnvironment(cfg.environmentId, env, opts());
       cfg.environmentHash = envHash;
       await save();
     }

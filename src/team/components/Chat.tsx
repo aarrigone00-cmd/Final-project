@@ -157,7 +157,7 @@ export const Chat = forwardRef<ChatHandle, Props>(function Chat(props, ref) {
           <p role="alert" className="mx-auto mt-4 flex max-w-3xl items-center gap-2 rounded-sm bg-danger-soft px-3 py-2 text-caption text-ink">
             <AlertIcon className="size-4 shrink-0 text-danger" />
             <span className="flex-1">{error}</span>
-            <button type="button" onClick={props.onRetry} className="min-h-9 rounded-sm px-2 font-medium text-accent-text hover:bg-row-hover">
+            <button type="button" onClick={props.onRetry} className="min-h-11 rounded-sm px-2 font-medium text-accent-text hover:bg-row-hover sm:min-h-9">
               Try again
             </button>
           </p>
@@ -172,7 +172,7 @@ export const Chat = forwardRef<ChatHandle, Props>(function Chat(props, ref) {
               e.preventDefault();
               void submit();
             }}
-            className="glass mt-1 flex items-end gap-2 rounded-md p-2"
+            className="glass mt-1 flex items-end gap-2 rounded-md p-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
           >
             <label htmlFor="team-composer" className="sr-only">
               Message {name}

@@ -13,11 +13,16 @@ export interface SessionInfo {
   listCost: { amount: string } | null;
 }
 
+/** Per-call options for setup writes: `timeoutMs` overrides the client's default timeout. */
+export interface CallOptions {
+  timeoutMs?: number;
+}
+
 export interface TeamApi {
-  createEnvironment(params: EnvironmentCreateParams): Promise<{ id: string }>;
-  updateEnvironment(id: string, params: EnvironmentCreateParams): Promise<unknown>;
-  createAgent(params: AgentCreateParams): Promise<AgentRef>;
-  updateAgent(id: string, params: AgentCreateParams): Promise<AgentRef>;
+  createEnvironment(params: EnvironmentCreateParams, opts?: CallOptions): Promise<{ id: string }>;
+  updateEnvironment(id: string, params: EnvironmentCreateParams, opts?: CallOptions): Promise<unknown>;
+  createAgent(params: AgentCreateParams, opts?: CallOptions): Promise<AgentRef>;
+  updateAgent(id: string, params: AgentCreateParams, opts?: CallOptions): Promise<AgentRef>;
   createSession(params: SessionCreateParams): Promise<{ id: string }>;
   retrieveSession(id: string): Promise<SessionInfo>;
   /** Every event, oldest first, following `next_page` until done or out of time. */
@@ -32,25 +37,26 @@ export interface TeamApi {
 export function anthropicTeamApi(apiKey: string): TeamApi {
   // Netlify functions stop at ~10s, so keep each call short and let the browser retry.
   const client = new Anthropic({ apiKey, timeout: 6_000, maxRetries: 0 });
+  const req = (opts?: CallOptions) => (opts?.timeoutMs ? { timeout: opts.timeoutMs } : undefined);
   return {
-    async createEnvironment(params) {
-      const env = await client.beta.environments.create(params);
+    async createEnvironment(params, opts) {
+      const env = await client.beta.environments.create(params, req(opts));
       return { id: env.id };
     },
-    updateEnvironment(id, params) {
-      return client.beta.environments.update(id, {
-        name: params.name,
-        description: params.description,
-        config: params.config,
-      });
+    updateEnvironment(id, params, opts) {
+      return client.beta.environments.update(
+        id,
+        { name: params.name, description: params.description, config: params.config },
+        req(opts),
+      );
     },
-    async createAgent(params) {
-      const a = await client.beta.agents.create(params);
+    async createAgent(params, opts) {
+      const a = await client.beta.agents.create(params, req(opts));
       return { id: a.id, version: a.version };
     },
-    async updateAgent(id, params) {
+    async updateAgent(id, params, opts) {
       // `version` is optional on update; omitted = unconditional, which fits a setup that owns the definitions.
-      const a = await client.beta.agents.update(id, params);
+      const a = await client.beta.agents.update(id, params, req(opts));
       return { id: a.id, version: a.version };
     },
     async createSession(params) {

@@ -229,7 +229,8 @@ function Workspace({
         setConversations((cs) => [{ id: id!, agentKey, title: text.slice(0, 60), createdAt: now }, ...cs]);
       }
       await teamApi.send(id, text);
-      convo.nudge("working");
+      // Pass the id: `convo` here may be the render from before the conversation existed.
+      convo.nudge("working", id);
       void loadConversations();
       return true;
     } catch (e) {
@@ -246,14 +247,16 @@ function Workspace({
     if (!conversationId) return;
     await teamApi.confirm(conversationId, toolUseId, allow);
     convo.resolveApproval(toolUseId);
-    convo.nudge("working");
+    convo.nudge("working", conversationId);
   }
 
   async function stop() {
     if (!conversationId) return;
     try {
       await teamApi.stop(conversationId);
-      convo.nudge(null);
+      convo.nudge(null, conversationId);
+      // The Stop button is about to disappear; keep keyboard focus in the chat, not the page top.
+      chatRef.current?.focusComposer();
     } catch (e) {
       setSendError(e instanceof Error ? e.message : "Couldn't stop. Try again.");
     }
@@ -303,7 +306,7 @@ function Workspace({
               <button
                 type="button"
                 onClick={() => pickAgent(agentKey)}
-                className="press min-h-9 shrink-0 rounded-sm px-2 text-caption font-medium text-accent-text hover:bg-row-hover"
+                className="press min-h-11 shrink-0 rounded-sm px-2 text-caption sm:min-h-9 font-medium text-accent-text hover:bg-row-hover"
               >
                 New conversation
               </button>

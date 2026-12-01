@@ -41,25 +41,42 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
   authLost.current = onAuthLost;
   /** Status forced locally (e.g. right after sending) until the server confirms something newer. */
   const optimistic = useRef<SessionStatus | null>(null);
+  const pendingNudge = useRef<{ id: string; status: SessionStatus | null } | null>(null);
+
+  /**
+   * The current conversation id, read through a ref so callers holding an older render's copy
+   * (e.g. send() right after creating the conversation) still act on the live id.
+   */
+  const idRef = useRef<string | null>(id);
+  /** Set by poll/schedule below; lets schedule call the latest poll without a stale closure. */
+  const pollRef = useRef<() => Promise<void>>(async () => {});
 
   const schedule = useCallback((ms?: number) => {
+    // Never cancel a pending check unless we can book the next one: a missing id must not
+    // leave polling stopped (the id effect starts polling as soon as the id exists).
+    if (!idRef.current || document.hidden) return;
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = null;
-    if (!id || document.hidden) return;
     const s = optimistic.current ?? statusRef.current;
     const delay = ms ?? (s === "working" || s === "needs_approval" ? FAST : SLOW);
-    timer.current = window.setTimeout(() => void poll(), delay);
-  }, [id]);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      void pollRef.current();
+    }, delay);
+  }, []);
 
   const poll = useCallback(async () => {
-    if (!id || inFlight.current) return;
+    if (!id || id !== idRef.current) return;
+    if (inFlight.current) {
+      // A check is already running; it books the next one when it finishes.
+      return;
+    }
     inFlight.current = true;
     const c = new AbortController();
     ctrl.current = c;
     const first = lastId.current === null;
     try {
       const res = await teamApi.events(id, lastId.current, c.signal);
-      if (c.signal.aborted) return;
+      if (c.signal.aborted || id !== idRef.current) return;
       const incoming = res.events ?? [];
       if (typeof res.cursor === "string" && res.cursor) lastId.current = res.cursor;
       else if (incoming.length) lastId.current = incoming[incoming.length - 1].id;
@@ -104,13 +121,18 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
       if (ctrl.current === c && !c.signal.aborted) schedule();
     }
   }, [id, schedule]);
+  pollRef.current = poll;
 
   // Reset + first load whenever the conversation changes.
   useEffect(() => {
+    idRef.current = id;
+    pollRef.current = poll;
     lastId.current = null;
     statusRef.current = null;
-    optimistic.current = null;
-    setState({ ...EMPTY, loading: !!id });
+    const early = pendingNudge.current?.id === id ? pendingNudge.current : null;
+    pendingNudge.current = null;
+    optimistic.current = early?.status ?? null;
+    setState({ ...EMPTY, loading: !!id, status: early?.status ?? null });
     if (!id) return;
     void poll();
     const onVis = () => {
@@ -134,7 +156,13 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
 
   /** After the user acts (send / allow / stop): show "working" now and poll soon. */
   const nudge = useCallback(
-    (status: SessionStatus | null = "working") => {
+    (status: SessionStatus | null = "working", forId?: string) => {
+      if (forId && forId !== idRef.current) {
+        // The conversation was just created and the hook hasn't switched to it yet:
+        // remember the nudge; the id effect applies it and polls straight away.
+        pendingNudge.current = { id: forId, status };
+        return;
+      }
       optimistic.current = status;
       if (status) setState((p) => ({ ...p, status }));
       schedule(600);

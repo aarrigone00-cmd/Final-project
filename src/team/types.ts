@@ -28,7 +28,10 @@ export interface TeamStatus {
 
 export interface SetupResult {
   ready: boolean;
-  agents: unknown[];
+  /** Always the whole team; each entry says whether that agent is set up yet. */
+  agents: { key: string; ready?: boolean }[];
+  /** Plain-language reason, present when a round hit a problem and the team isn't ready. */
+  error?: string;
 }
 
 export interface Conversation {

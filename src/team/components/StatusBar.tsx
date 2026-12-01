@@ -70,7 +70,7 @@ export function StatusBar({
             type="button"
             onClick={stop}
             disabled={stopping}
-            className="press inline-flex h-9 items-center gap-1.5 rounded-pill border border-edge-strong bg-surface-raised px-3 font-medium text-ink hover:bg-row-hover disabled:opacity-60"
+            className="press inline-flex h-11 items-center sm:h-9 gap-1.5 rounded-pill border border-edge-strong bg-surface-raised px-3 font-medium text-ink hover:bg-row-hover disabled:opacity-60"
           >
             {stopping ? <Spinner className="size-3.5" /> : <StopIcon className="size-3.5" />}
             Stop

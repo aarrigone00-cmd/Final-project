@@ -52,6 +52,11 @@ export interface HandlerDeps {
 }
 
 const TIME_BUDGET_MS = 7_000; // stay well inside Netlify's ~10s function limit
+// Setup writes (create/update) can take seconds each: only start one in the first 4.5s, and
+// cap every call so it ends by 8.5s. Whatever is left resumes on the next click.
+const SETUP_START_BUDGET_MS = 4_500;
+const SETUP_DEADLINE_MS = 8_500;
+const SETUP_MAX_CALL_MS = 6_000;
 const MAX_BODY_BYTES = 64_000;
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -139,12 +144,13 @@ export async function handleTeamRequest(req: Request, deps: HandlerDeps): Promis
       const api = deps.api(env.anthropicKey);
       const cfg = await loadConfig(store);
       const result = await runSetup(cfg, {
-        createEnvironment: (p) => api.createEnvironment(p),
-        updateEnvironment: (id, p) => api.updateEnvironment(id, p),
-        createAgent: (p) => api.createAgent(p),
-        updateAgent: (id, p) => api.updateAgent(id, p),
+        createEnvironment: (p, o) => api.createEnvironment(p, o),
+        updateEnvironment: (id, p, o) => api.updateEnvironment(id, p, o),
+        createAgent: (p, o) => api.createAgent(p, o),
+        updateAgent: (id, p, o) => api.updateAgent(id, p, o),
         save: (c) => saveConfig(store, c),
-        hasTime,
+        hasTime: () => now() - started < SETUP_START_BUDGET_MS,
+        callTimeoutMs: () => Math.max(1_000, Math.min(SETUP_MAX_CALL_MS, SETUP_DEADLINE_MS - (now() - started))),
       });
       return json(result);
     }
