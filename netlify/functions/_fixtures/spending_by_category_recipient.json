@@ -1,0 +1,97 @@
+{
+  "category": "recipient",
+  "spending_level": "transactions",
+  "limit": 10,
+  "page_metadata": {
+    "page": 1,
+    "next": 2,
+    "previous": null,
+    "hasNext": true,
+    "hasPrevious": false
+  },
+  "results": [
+    {
+      "amount": 51882301445.27,
+      "recipient_id": "8a1d7d5b-4f4a-6d9f-1b1e-6c4d3e2b2f10-P",
+      "name": "LOCKHEED MARTIN CORPORATION",
+      "code": "008016958",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 22104387216.9,
+      "recipient_id": "b7f2a9c0-3d1e-4c7a-9a55-0e4b8d2f6a21-P",
+      "name": "RAYTHEON COMPANY",
+      "code": "001339159",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 21655012873.44,
+      "recipient_id": "1c0e4d82-7a3b-5e91-a0c4-5f1d2b8e9c32-P",
+      "name": "GENERAL DYNAMICS CORPORATION",
+      "code": "001381284",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 19347786120.05,
+      "recipient_id": "3e9b6f71-2c5d-48a0-b1e7-8d4c0a6f5b43-P",
+      "name": "THE BOEING COMPANY",
+      "code": "009256819",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 13890451277.61,
+      "recipient_id": "9d4a1b2c-6e7f-4a8b-9c0d-1e2f3a4b5c54-P",
+      "name": "NORTHROP GRUMMAN CORPORATION",
+      "code": "001408673",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 10512309874.38,
+      "recipient_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e65-P",
+      "name": "HUNTINGTON INGALLS INDUSTRIES, INC.",
+      "code": "079041058",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 8344120550.0,
+      "recipient_id": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c76-P",
+      "name": "HUMANA INC.",
+      "code": "007852656",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 6921004318.72,
+      "recipient_id": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d87-P",
+      "name": "BAE SYSTEMS PLC",
+      "code": "216924306",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 6114872390.13,
+      "recipient_id": "4d5e6f7a-8b9c-4d0e-8f1a-2b3c4d5e6f98-P",
+      "name": "L3HARRIS TECHNOLOGIES, INC.",
+      "code": "008012973",
+      "uei": null,
+      "total_outlays": null
+    },
+    {
+      "amount": 5701238846.47,
+      "recipient_id": "6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b09-P",
+      "name": "TRIWEST HEALTHCARE ALLIANCE CORP.",
+      "code": "030493927",
+      "uei": null,
+      "total_outlays": null
+    }
+  ],
+  "messages": [
+    "For searches, time period start and end dates are currently limited to an earliest date of 2007-10-01.  For data going back to 2000-10-01, use either the Custom Award Download feature on the website or one of our download or bulk_download API endpoints as listed on https://api.usaspending.gov/docs/endpoints."
+  ]
+}

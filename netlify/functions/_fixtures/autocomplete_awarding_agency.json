@@ -1,0 +1,109 @@
+{
+  "results": [
+    {
+      "id": 1173,
+      "toptier_flag": true,
+      "toptier_agency": {
+        "toptier_code": "097",
+        "abbreviation": "DOD",
+        "name": "Department of Defense"
+      },
+      "subtier_agency": {
+        "abbreviation": "DOD",
+        "name": "Department of Defense"
+      }
+    },
+    {
+      "id": 1174,
+      "toptier_flag": false,
+      "toptier_agency": {
+        "toptier_code": "097",
+        "abbreviation": "DOD",
+        "name": "Department of Defense"
+      },
+      "subtier_agency": {
+        "abbreviation": "DLA",
+        "name": "Defense Logistics Agency"
+      }
+    },
+    {
+      "id": 1175,
+      "toptier_flag": false,
+      "toptier_agency": {
+        "toptier_code": "097",
+        "abbreviation": "DOD",
+        "name": "Department of Defense"
+      },
+      "subtier_agency": {
+        "abbreviation": "DISA",
+        "name": "Defense Information Systems Agency"
+      }
+    },
+    {
+      "id": 1176,
+      "toptier_flag": false,
+      "toptier_agency": {
+        "toptier_code": "097",
+        "abbreviation": "DOD",
+        "name": "Department of Defense"
+      },
+      "subtier_agency": {
+        "abbreviation": "DHA",
+        "name": "Defense Health Agency"
+      }
+    },
+    {
+      "id": 1177,
+      "toptier_flag": false,
+      "toptier_agency": {
+        "toptier_code": "097",
+        "abbreviation": "DOD",
+        "name": "Department of Defense"
+      },
+      "subtier_agency": {
+        "abbreviation": "DARPA",
+        "name": "Defense Advanced Research Projects Agency"
+      }
+    },
+    {
+      "id": 1178,
+      "toptier_flag": false,
+      "toptier_agency": {
+        "toptier_code": "097",
+        "abbreviation": "DOD",
+        "name": "Department of Defense"
+      },
+      "subtier_agency": {
+        "abbreviation": "DTRA",
+        "name": "Defense Threat Reduction Agency"
+      }
+    },
+    {
+      "id": 1179,
+      "toptier_flag": false,
+      "toptier_agency": {
+        "toptier_code": "097",
+        "abbreviation": "DOD",
+        "name": "Department of Defense"
+      },
+      "subtier_agency": {
+        "abbreviation": "DCMA",
+        "name": "Defense Contract Management Agency"
+      }
+    },
+    {
+      "id": 862,
+      "toptier_flag": true,
+      "toptier_agency": {
+        "toptier_code": "347",
+        "abbreviation": "DNFSB",
+        "name": "Defense Nuclear Facilities Safety Board"
+      },
+      "subtier_agency": {
+        "abbreviation": "DNFSB",
+        "name": "Defense Nuclear Facilities Safety Board"
+      }
+    }
+  ],
+  "messages": []
+}

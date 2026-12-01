@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "naics": "5415",
+      "naics_description": "COMPUTER SYSTEMS DESIGN AND RELATED SERVICES",
+      "year_retired": null
+    },
+    {
+      "naics": "54151",
+      "naics_description": "COMPUTER SYSTEMS DESIGN AND RELATED SERVICES",
+      "year_retired": null
+    },
+    {
+      "naics": "541511",
+      "naics_description": "CUSTOM COMPUTER PROGRAMMING SERVICES",
+      "year_retired": null
+    },
+    {
+      "naics": "541512",
+      "naics_description": "COMPUTER SYSTEMS DESIGN SERVICES",
+      "year_retired": null
+    },
+    {
+      "naics": "541513",
+      "naics_description": "COMPUTER FACILITIES MANAGEMENT SERVICES",
+      "year_retired": null
+    },
+    {
+      "naics": "541519",
+      "naics_description": "OTHER COMPUTER RELATED SERVICES",
+      "year_retired": null
+    },
+    {
+      "naics": "541510",
+      "naics_description": "COMPUTER SYSTEMS DESIGN AND RELATED SERVICES",
+      "year_retired": 2002
+    }
+  ]
+}

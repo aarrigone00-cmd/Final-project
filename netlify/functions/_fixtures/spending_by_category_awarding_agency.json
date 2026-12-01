@@ -1,0 +1,87 @@
+{
+  "category": "awarding_agency",
+  "spending_level": "transactions",
+  "limit": 10,
+  "page_metadata": {
+    "page": 1,
+    "next": null,
+    "previous": null,
+    "hasNext": false,
+    "hasPrevious": false
+  },
+  "results": [
+    {
+      "amount": 63204118772.15,
+      "total_outlays": null,
+      "name": "Department of Defense",
+      "code": "DOD",
+      "id": 1173
+    },
+    {
+      "amount": 1874402119.4,
+      "total_outlays": null,
+      "name": "National Aeronautics and Space Administration",
+      "code": "NASA",
+      "id": 862
+    },
+    {
+      "amount": 1210334871.02,
+      "total_outlays": null,
+      "name": "Department of Energy",
+      "code": "DOE",
+      "id": 818
+    },
+    {
+      "amount": 402118733.61,
+      "total_outlays": null,
+      "name": "Department of Homeland Security",
+      "code": "DHS",
+      "id": 1081
+    },
+    {
+      "amount": 188402276.9,
+      "total_outlays": null,
+      "name": "Department of Health and Human Services",
+      "code": "HHS",
+      "id": 806
+    },
+    {
+      "amount": 97320114.28,
+      "total_outlays": null,
+      "name": "Department of State",
+      "code": "DOS",
+      "id": 315
+    },
+    {
+      "amount": 41288700.0,
+      "total_outlays": null,
+      "name": "Department of the Treasury",
+      "code": "TREAS",
+      "id": 1068
+    },
+    {
+      "amount": 23110482.55,
+      "total_outlays": null,
+      "name": "Department of Transportation",
+      "code": "DOT",
+      "id": 950
+    },
+    {
+      "amount": 12004387.19,
+      "total_outlays": null,
+      "name": "Department of Commerce",
+      "code": "DOC",
+      "id": 1094
+    },
+    {
+      "amount": -3120500.0,
+      "total_outlays": null,
+      "name": "Department of Justice",
+      "code": "DOJ",
+      "id": 1145
+    }
+  ],
+  "messages": [
+    "For searches, time period start and end dates are currently limited to an earliest date of 2007-10-01.  For data going back to 2000-10-01, use either the Custom Award Download feature on the website or one of our download or bulk_download API endpoints as listed on https://api.usaspending.gov/docs/endpoints."
+  ]
+}

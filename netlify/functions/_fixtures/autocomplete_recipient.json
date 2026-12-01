@@ -1,0 +1,47 @@
+{
+  "results": [
+    {
+      "recipient_name": "LOCKHEED MARTIN CORPORATION",
+      "recipient_level": null,
+      "uei": null,
+      "duns": null
+    },
+    {
+      "recipient_name": "LOCKHEED MARTIN SPACE",
+      "recipient_level": null,
+      "uei": null,
+      "duns": null
+    },
+    {
+      "recipient_name": "LOCKHEED MARTIN SERVICES, LLC",
+      "recipient_level": null,
+      "uei": null,
+      "duns": null
+    },
+    {
+      "recipient_name": "LOCKHEED MARTIN AERONAUTICS COMPANY",
+      "recipient_level": null,
+      "uei": null,
+      "duns": null
+    },
+    {
+      "recipient_name": "LOCKHEED MARTIN ROTARY AND MISSION SYSTEMS",
+      "recipient_level": null,
+      "uei": null,
+      "duns": null
+    },
+    {
+      "recipient_name": "LOCKHEED MARTIN CORPORATION",
+      "recipient_level": null,
+      "uei": null,
+      "duns": null
+    },
+    {
+      "recipient_name": "SIKORSKY, A LOCKHEED MARTIN COMPANY",
+      "recipient_level": null,
+      "uei": null,
+      "duns": null
+    }
+  ],
+  "messages": []
+}

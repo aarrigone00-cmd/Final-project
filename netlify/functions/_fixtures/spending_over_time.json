@@ -1,0 +1,104 @@
+{
+  "group": "fiscal_year",
+  "spending_level": "transactions",
+  "results": [
+    {
+      "time_period": {
+        "fiscal_year": "2021"
+      },
+      "aggregated_amount": 412734118022.47,
+      "Contract_Obligations": 412734118022.47,
+      "Loan_Obligations": 0.0,
+      "Idv_Obligations": 0.0,
+      "Grant_Obligations": 0.0,
+      "Direct_Obligations": 0.0,
+      "Other_Obligations": 0.0,
+      "total_outlays": null,
+      "Contract_Outlays": null,
+      "Loan_Outlays": null,
+      "Idv_Outlays": null,
+      "Grant_outlays": null,
+      "Direct_Outlays": null,
+      "Other_Outlays": null
+    },
+    {
+      "time_period": {
+        "fiscal_year": "2022"
+      },
+      "aggregated_amount": 415309877311.02,
+      "Contract_Obligations": 415309877311.02,
+      "Loan_Obligations": 0.0,
+      "Idv_Obligations": 0.0,
+      "Grant_Obligations": 0.0,
+      "Direct_Obligations": 0.0,
+      "Other_Obligations": 0.0,
+      "total_outlays": null,
+      "Contract_Outlays": null,
+      "Loan_Outlays": null,
+      "Idv_Outlays": null,
+      "Grant_outlays": null,
+      "Direct_Outlays": null,
+      "Other_Outlays": null
+    },
+    {
+      "time_period": {
+        "fiscal_year": "2023"
+      },
+      "aggregated_amount": 456918220437.85,
+      "Contract_Obligations": 456918220437.85,
+      "Loan_Obligations": 0.0,
+      "Idv_Obligations": 0.0,
+      "Grant_Obligations": 0.0,
+      "Direct_Obligations": 0.0,
+      "Other_Obligations": 0.0,
+      "total_outlays": null,
+      "Contract_Outlays": null,
+      "Loan_Outlays": null,
+      "Idv_Outlays": null,
+      "Grant_outlays": null,
+      "Direct_Outlays": null,
+      "Other_Outlays": null
+    },
+    {
+      "time_period": {
+        "fiscal_year": "2024"
+      },
+      "aggregated_amount": 449201376518.3,
+      "Contract_Obligations": 449201376518.3,
+      "Loan_Obligations": 0.0,
+      "Idv_Obligations": 0.0,
+      "Grant_Obligations": 0.0,
+      "Direct_Obligations": 0.0,
+      "Other_Obligations": 0.0,
+      "total_outlays": null,
+      "Contract_Outlays": null,
+      "Loan_Outlays": null,
+      "Idv_Outlays": null,
+      "Grant_outlays": null,
+      "Direct_Outlays": null,
+      "Other_Outlays": null
+    },
+    {
+      "time_period": {
+        "fiscal_year": "2025"
+      },
+      "aggregated_amount": 438620553904.66,
+      "Contract_Obligations": 438620553904.66,
+      "Loan_Obligations": 0.0,
+      "Idv_Obligations": 0.0,
+      "Grant_Obligations": 0.0,
+      "Direct_Obligations": 0.0,
+      "Other_Obligations": 0.0,
+      "total_outlays": null,
+      "Contract_Outlays": null,
+      "Loan_Outlays": null,
+      "Idv_Outlays": null,
+      "Grant_outlays": null,
+      "Direct_Outlays": null,
+      "Other_Outlays": null
+    }
+  ],
+  "messages": [
+    "For searches, time period start and end dates are currently limited to an earliest date of 2007-10-01.  For data going back to 2000-10-01, use either the Custom Award Download feature on the website or one of our download or bulk_download API endpoints as listed on https://api.usaspending.gov/docs/endpoints."
+  ]
+}
