@@ -1,0 +1,17 @@
+import { useEffect, useState } from "react";
+
+const QUERY = "(prefers-reduced-motion: reduce)";
+
+/** True when the user asked the OS to reduce motion. Used for JS-driven effects (count-up, chart). */
+export function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia ? window.matchMedia(QUERY).matches : false,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(QUERY);
+    const onChange = () => setReduced(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return reduced;
+}
