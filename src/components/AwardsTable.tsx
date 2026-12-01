@@ -34,7 +34,7 @@ function Amount({ n }: { n: number }) {
 export function AwardsTable({ awards, fy }: { awards: Award[]; fy: number }) {
   const title = TABLE.title(fy);
   const c = TABLE.cols;
-  const th = "px-4 py-3 text-left border-b border-divider whitespace-nowrap";
+  const th = "px-3 py-3 text-left align-bottom border-b border-divider";
   const head = (col: { label: string; tip: string }, align: "start" | "end" = "start") => (
     <span className={`inline-flex items-center gap-1 ${align === "end" ? "justify-end" : ""}`}>
       {col.label}
@@ -59,7 +59,7 @@ export function AwardsTable({ awards, fy }: { awards: Award[]; fy: number }) {
         <>
           {/* Desktop / tablet table */}
           <div className="fade-edge-right hidden overflow-x-auto sm:block lg:[mask-image:none]">
-            <table className="w-full min-w-[880px] text-body">
+            <table className="w-full min-w-[760px] text-body">
               <caption className="sr-only">{title}</caption>
               <thead className="text-caption font-semibold uppercase tracking-[0.04em] text-ink-2">
                 <tr>
@@ -95,22 +95,22 @@ export function AwardsTable({ awards, fy }: { awards: Award[]; fy: number }) {
                     <td data-num className="py-3 pl-6 pr-2 text-right align-top text-caption text-ink-2">
                       {i + 1}
                     </td>
-                    <td className="sticky left-0 bg-surface-strong px-4 py-3 align-top">
+                    <td className="sticky left-0 bg-surface-strong px-3 py-3 align-top">
                       <AwardLink a={a} />
                     </td>
-                    <td className="max-w-[18rem] truncate px-4 py-3 align-top font-medium text-ink" title={a.recipient}>
+                    <td className="max-w-[15rem] truncate px-3 py-3 align-top font-medium text-ink" title={a.recipient}>
                       {a.recipient}
                     </td>
-                    <td className="max-w-[16rem] truncate px-4 py-3 align-top text-ink-2" title={a.agency}>
+                    <td className="max-w-[13rem] truncate px-3 py-3 align-top text-ink-2" title={a.agency}>
                       {a.agency}
                     </td>
-                    <td data-num className="whitespace-nowrap px-4 py-3 align-top text-ink-2">
+                    <td data-num className="whitespace-nowrap px-3 py-3 align-top text-ink-2">
                       {date(a.startDate)}
                     </td>
-                    <td data-num className="whitespace-nowrap px-4 py-3 align-top text-ink-2">
+                    <td data-num className="whitespace-nowrap px-3 py-3 align-top text-ink-2">
                       {date(a.endDate)}
                     </td>
-                    <td data-num className="whitespace-nowrap py-3 pl-4 pr-6 text-right align-top font-semibold text-ink">
+                    <td data-num className="whitespace-nowrap py-3 pl-3 pr-6 text-right align-top font-semibold text-ink">
                       <Amount n={a.amount} />
                     </td>
                   </tr>
