@@ -43,7 +43,18 @@ export function TopList({ top, fy, total }: { top: TopBreakdown; fy: number; tot
                   />
                 </div>
                 <span className="text-right text-caption text-ink-2 tabular-nums">
-                  {share === null ? "" : share < 1 && it.amount > 0 ? "<1% of total" : `${share}% of total`}
+                  {share === null ? (
+                    ""
+                  ) : it.amount < 0 ? (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">No share of total (reduction)</span>
+                    </>
+                  ) : share < 1 && it.amount > 0 ? (
+                    "<1% of total"
+                  ) : (
+                    `${share}% of total`
+                  )}
                 </span>
               </li>
             );

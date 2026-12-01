@@ -69,7 +69,7 @@ export function SegmentedControl({ value, onChange }: Props) {
                 aria-checked={checked}
                 tabIndex={checked ? 0 : -1}
                 onClick={() => onChange(o.type)}
-                className={`press relative z-10 h-9 min-h-9 flex-1 whitespace-nowrap rounded-[9px] px-3 text-body transition-colors duration-[var(--duration-fast)] active:scale-[0.97] sm:flex-none sm:px-4 ${
+                className={`press relative z-10 h-9 min-h-9 max-sm:h-11 max-sm:min-h-11 flex-1 whitespace-nowrap rounded-[9px] px-3 text-body transition-colors duration-[var(--duration-fast)] active:scale-[0.97] sm:flex-none sm:px-4 ${
                   checked ? "font-semibold text-ink" : "font-medium text-ink-2 hover:text-ink"
                 }`}
               >

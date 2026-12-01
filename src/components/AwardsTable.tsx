@@ -115,13 +115,13 @@ export function AwardsTable({ awards, fy }: { awards: Award[]; fy: number }) {
                     <td className="sticky left-0 bg-surface-strong px-3 py-3 align-top">
                       <AwardLink a={a} />
                     </td>
-                    <td className="max-w-[12rem] truncate px-3 py-3 align-top font-medium text-ink" title={a.recipient}>
+                    <td className="max-w-[9.5rem] truncate px-3 py-3 align-top font-medium text-ink" title={a.recipient}>
                       {a.recipient}
                     </td>
-                    <td className="max-w-[10rem] truncate px-3 py-3 align-top text-ink-2" title={a.agency}>
+                    <td className="max-w-[8rem] truncate px-3 py-3 align-top text-ink-2" title={a.agency}>
                       {a.agency}
                     </td>
-                    <td className="max-w-[13rem] truncate px-3 py-3 align-top text-ink-2" title={naicsText(a) ?? undefined}>
+                    <td className="max-w-[10.5rem] truncate px-3 py-3 align-top text-ink-2" title={naicsText(a) ?? undefined}>
                       {naicsText(a) ?? "—"}
                     </td>
                     <td data-num className="whitespace-nowrap px-3 py-3 align-top text-ink-2">

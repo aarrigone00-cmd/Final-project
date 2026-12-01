@@ -49,6 +49,8 @@ export default function App() {
   /** Element focused when a focus-moving request started; null = don't move focus. */
   const focusFrom = useRef<Element | null>(null);
   const resultKey = useRef(0);
+  /** FY of the chart bar that started a refine; its replacement bar gets focus after reload (bug #1). */
+  const focusBarFy = useRef<number | null>(null);
 
   const announce = useCallback((msg: string) => {
     setLive("");
@@ -120,10 +122,16 @@ export default function App() {
     if (phase.kind === "loading" || phase.kind === "idle" || !focusFrom.current) return;
     const from = focusFrom.current;
     focusFrom.current = null;
+    const barFy = focusBarFy.current;
+    focusBarFy.current = null;
     const now = document.activeElement;
     // Don't steal focus if the user moved somewhere else meanwhile.
     if (now === from || now === document.body || now === null) {
-      headingRef.current?.focus();
+      const bar =
+        phase.kind === "success" && barFy !== null
+          ? document.querySelector<HTMLButtonElement>(`#chart-title ~ * button[data-fy="${barFy}"]`)
+          : null;
+      (bar ?? headingRef.current)?.focus();
     }
   }, [phase]);
 
@@ -175,6 +183,13 @@ export default function App() {
 
   const pickYearFromPanel = (y: number) => {
     requestFocusAfterLoad();
+    changeFy(y);
+  };
+
+  /** Chart bar picked (click or Enter): reload, then focus the same year's bar in the new chart. */
+  const pickYearFromChart = (y: number) => {
+    requestFocusAfterLoad();
+    focusBarFy.current = y;
     changeFy(y);
   };
 
@@ -311,7 +326,7 @@ export default function App() {
 
                 <div className="grid grid-cols-12 gap-4 lg:gap-6">
                   <div className="col-span-12 lg:col-span-7">
-                    <YearChart byYear={data.byYear} fy={fy} onPickYear={changeFy} />
+                    <YearChart byYear={data.byYear} fy={fy} onPickYear={pickYearFromChart} />
                   </div>
                   <div className="col-span-12 lg:col-span-5">
                     <TopList top={data.top} fy={fy} total={data.summary.totalObligated} />

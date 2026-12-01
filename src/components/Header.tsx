@@ -35,7 +35,7 @@ export function Header({ asOf }: { asOf: string | null }) {
             href="https://www.usaspending.gov"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-accent-text underline-offset-2 hover:underline"
+            className="text-accent-text underline-offset-2 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center dark:text-ink dark:underline dark:decoration-accent-text"
           >
             USAspending.gov<span className="sr-only"> (opens in new tab)</span>
           </a>
@@ -56,7 +56,7 @@ export function Footer() {
           href="https://www.usaspending.gov"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-accent-text underline-offset-2 hover:underline"
+          className="text-accent-text underline-offset-2 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center"
         >
           USAspending.gov<span className="sr-only"> (opens in new tab)</span>
         </a>

@@ -69,7 +69,8 @@ export function YearChart({ byYear, fy, onPickYear }: { byYear: YearAmount[]; fy
                       key={y.fy}
                       type="button"
                       aria-pressed={selected}
-                      aria-label={`${fyLabel(y.fy)}, ${moneySpoken(y.amount)} committed.${tag}${pickable ? " Show this year." : ""}`}
+                      data-fy={y.fy}
+                      aria-label={`${selected ? `${money(y.amount)}, ` : ""}${fyLabel(y.fy)}, ${moneySpoken(y.amount)} committed.${tag}${pickable ? " Show this year." : ""}`}
                       onClick={() => pickable && onPickYear(y.fy)}
                       onMouseEnter={() => setHover(y.fy)}
                       onMouseLeave={() => setHover(null)}
