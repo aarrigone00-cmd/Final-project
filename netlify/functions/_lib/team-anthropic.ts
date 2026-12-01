@@ -6,7 +6,7 @@ import type { EnvironmentCreateParams } from "@anthropic-ai/sdk/resources/beta/e
 import type { BetaManagedAgentsEventParams } from "@anthropic-ai/sdk/resources/beta/sessions/events";
 import type { SessionCreateParams } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import type { AgentRef } from "./team-agents.ts";
-import type { SessionEvent } from "./team-events.ts";
+import type { SessionEvent, ThreadInfo } from "./team-events.ts";
 
 export interface SessionInfo {
   status: string;
@@ -22,8 +22,10 @@ export interface TeamApi {
   retrieveSession(id: string): Promise<SessionInfo>;
   /** Every event, oldest first, following `next_page` until done or out of time. */
   listEvents(id: string, hasTime: () => boolean): Promise<SessionEvent[]>;
-  /** session_thread_id -> agent name, for attributing calls cross-posted from subagent threads. */
-  listThreads(id: string): Promise<Record<string, string>>;
+  /** The session's threads (primary included), paging until done or out of time. */
+  listThreads(id: string, hasTime: () => boolean): Promise<ThreadInfo[]>;
+  /** One thread's events, oldest first, paging until done or out of time. */
+  listThreadEvents(sessionId: string, threadId: string, hasTime: () => boolean): Promise<SessionEvent[]>;
   sendEvents(id: string, events: BetaManagedAgentsEventParams[]): Promise<SessionEvent[]>;
 }
 
@@ -68,12 +70,30 @@ export function anthropicTeamApi(apiKey: string): TeamApi {
       }
       return all;
     },
-    async listThreads(id) {
-      const names: Record<string, string> = {};
-      for await (const t of client.beta.sessions.threads.list(id)) {
-        if ("name" in t.agent && typeof t.agent.name === "string") names[t.id] = t.agent.name;
+    async listThreads(id, hasTime) {
+      const out: ThreadInfo[] = [];
+      for await (const t of client.beta.sessions.threads.list(id, { limit: 100 })) {
+        out.push({
+          id: t.id,
+          agentName: "name" in t.agent && typeof t.agent.name === "string" ? t.agent.name : null,
+          advisor: t.agent.type === "advisor",
+          parentThreadId: t.parent_thread_id,
+          status: t.status,
+          archived: !!t.archived_at,
+          updatedAt: t.updated_at,
+        });
+        if (!hasTime()) break;
       }
-      return names;
+      return out;
+    },
+    async listThreadEvents(sessionId, threadId, hasTime) {
+      let page = await client.beta.sessions.threads.events.list(threadId, { session_id: sessionId, limit: 1000 });
+      const all: SessionEvent[] = [...page.data];
+      while (page.hasNextPage() && hasTime()) {
+        page = await page.getNextPage();
+        all.push(...page.data);
+      }
+      return all;
     },
     async sendEvents(id, events) {
       const res = await client.beta.sessions.events.send(id, { events });

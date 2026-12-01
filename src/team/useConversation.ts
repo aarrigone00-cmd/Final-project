@@ -1,7 +1,8 @@
 /**
  * Polls GET /api/team/conversations/:id/events per 003:
  * every 2s while working / needs_approval, every 10s otherwise, paused while the tab is hidden,
- * `after` = last event id seen, events de-duplicated (and updated in place) by id.
+ * `after` = the `cursor` the server returned (else the last event id seen), events de-duplicated
+ * (and updated in place) by id and kept in time order (subagent steps can arrive slightly late).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAbort, teamApi, TeamApiError } from "./api";
@@ -18,6 +19,13 @@ export interface ConversationState {
   error: string | null;
   /** Ids of events that arrived after the first load (used to announce new agent messages). */
   freshIds: Set<string>;
+}
+
+/** Time order; Array.prototype.sort is stable, so equal times keep arrival order. */
+function byTime(a: UiEvent, b: UiEvent): number {
+  const ta = Date.parse(a.at);
+  const tb = Date.parse(b.at);
+  return Number.isFinite(ta) && Number.isFinite(tb) ? ta - tb : 0;
 }
 
 const EMPTY: ConversationState = { events: [], status: null, costUsd: null, loading: false, error: null, freshIds: new Set() };
@@ -53,7 +61,8 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
       const res = await teamApi.events(id, lastId.current, c.signal);
       if (c.signal.aborted) return;
       const incoming = res.events ?? [];
-      if (incoming.length) lastId.current = incoming[incoming.length - 1].id;
+      if (typeof res.cursor === "string" && res.cursor) lastId.current = res.cursor;
+      else if (incoming.length) lastId.current = incoming[incoming.length - 1].id;
       else if (first) lastId.current = lastId.current ?? "";
       // An optimistic "working" holds until the server reports working (or anything new arrives).
       if (optimistic.current && (res.status === "working" || res.status === "needs_approval" || incoming.length)) {
@@ -73,6 +82,7 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
             if (!first) fresh.add(ev.id);
           }
         }
+        events.sort(byTime);
         return {
           events,
           status: res.status,

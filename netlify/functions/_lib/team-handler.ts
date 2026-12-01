@@ -15,13 +15,21 @@ import {
   answerCustomToolUses,
   costUsd,
   deriveStatus,
-  eventsAfter,
+  childThreadsToRead,
+  decodeCursor,
+  dedupeEvents,
   mapEvents,
+  mapThreadEvents,
+  mergeTimeline,
+  pageAfter,
   pendingCustomToolUses,
+  personaForAgentName,
   personaForKey,
   threadNames,
-  unknownThreadIds,
   type FetchLike,
+  type SessionEvent,
+  type ThreadInfo,
+  type UiEvent,
 } from "./team-events.ts";
 import {
   listConversations,
@@ -255,30 +263,56 @@ async function conversationEvents(
   fetchImpl: FetchLike,
   hasTime: () => boolean,
 ) {
-  const [session, events] = await Promise.all([api.retrieveSession(conv.id), api.listEvents(conv.id, hasTime)]);
+  // Primary list + thread list in parallel; then each child thread's own events (the primary list
+  // only has a condensed view of subagents: no tool calls of theirs except approvals/custom tools).
+  const [session, rawEvents, threadList] = await Promise.all([
+    api.retrieveSession(conv.id),
+    api.listEvents(conv.id, hasTime),
+    api.listThreads(conv.id, hasTime).catch((): ThreadInfo[] => []),
+  ]);
+  const events = dedupeEvents(rawEvents);
   const primary = personaForKey(conv.agentKey);
-
-  let extra: Record<string, string> = {};
-  if (unknownThreadIds(events).length && hasTime()) extra = await api.listThreads(conv.id).catch(() => ({}));
+  const extra: Record<string, string> = {};
+  for (const t of threadList) if (t.agentName) extra[t.id] = t.agentName;
   const threads = threadNames(events, extra);
 
+  const children = hasTime() ? childThreadsToRead(threadList, decodeCursor(after)) : [];
+  const childWork = Promise.all(
+    children.map((t) =>
+      api
+        .listThreadEvents(conv.id, t.id, hasTime)
+        .then((evts) => ({ evts, list: mapThreadEvents(evts, threads[t.id] ?? personaForAgentName(t.agentName)) }))
+        .catch(() => ({ evts: [] as SessionEvent[], list: [] as UiEvent[] })),
+    ),
+  );
+
   const pending = pendingCustomToolUses(events);
-  const echoed = pending.length
-    ? await answerCustomToolUses(pending, {
-        repo: env.repo,
-        token: env.githubToken,
-        fetch: fetchImpl,
-        send: (evts) => api.sendEvents(conv.id, evts),
-        personaFor: (e) => (e.session_thread_id ? (threads[e.session_thread_id] ?? primary) : primary),
-        hasTime,
-      })
-    : [];
+  const [echoed, childResults] = await Promise.all([
+    pending.length
+      ? answerCustomToolUses(pending, {
+          repo: env.repo,
+          token: env.githubToken,
+          fetch: fetchImpl,
+          send: (evts) => api.sendEvents(conv.id, evts),
+          personaFor: (e) => (e.session_thread_id ? (threads[e.session_thread_id] ?? primary) : primary),
+          hasTime,
+        })
+      : Promise.resolve([] as SessionEvent[]),
+    childWork,
+  ]);
   const all = [...events, ...echoed];
   const status = echoed.length && session.status === "idle" ? "working" : deriveStatus(session.status, all);
+
+  const queued = new Set<string>();
+  for (const e of all) if (!e.processed_at && e.id) queued.add(e.id);
+  for (const r of childResults) for (const e of r.evts) if (!e.processed_at && e.id) queued.add(e.id);
+  const timeline = mergeTimeline([mapEvents(all, { primary, threads }), ...childResults.map((r) => r.list)]);
+  const page = pageAfter(timeline, after, queued);
   return {
     status,
     costUsd: costUsd(session.listCost, all),
-    events: eventsAfter(mapEvents(all, { primary, threads }), after),
+    events: page.events,
+    cursor: page.cursor,
   };
 }
 

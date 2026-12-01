@@ -42,6 +42,8 @@ export interface EventsResponse {
   status: SessionStatus;
   costUsd?: number | null;
   events: UiEvent[];
+  /** Opaque; send back as `?after=` on the next poll (003 "Events cursor"). Older servers omit it. */
+  cursor?: string | null;
 }
 
 /** Environment variable each `configured` flag stands for (003 "Secrets"). */

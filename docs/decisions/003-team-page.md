@@ -63,7 +63,7 @@ Idempotent: reads `team-config` from Netlify Blobs store `team` (`{ environmentI
 | `GET conversations` | — | `{ conversations: [{ id, agentKey, title, createdAt }] }` newest first (Blobs key `conversations`, max 50) |
 | `POST conversations` | `{ agentKey }` | Creates a session: `agent: { type:"agent", id, version }`, `environment_id`, `title`, `budget: { type:"limit", max_list_cost: { amount: String(TEAM_BUDGET_USD*100), currency:"USD" } }`, `resources: [{ type:"github_repository", url, authorization_token: GITHUB_TOKEN, mount_path:"/workspace/Final-project", checkout:{type:"branch",name:"main"} }]`. Saves to the list. → `{ id }` |
 | `POST conversations/:id/messages` | `{ text }` (1–8000 chars) | sends `user.message` → 202 |
-| `GET conversations/:id/events` | `?after=<eventId>` | Lists all session events (page through), **handles pending `open_pull_request` calls** (below), returns `{ status, costUsd, events: UiEvent[] }` with only events after `after` |
+| `GET conversations/:id/events` | `?after=<cursor or eventId>` | Lists all session events (page through) plus the specialists' own thread events (below), **handles pending `open_pull_request` calls** (below), returns `{ status, costUsd, events: UiEvent[], cursor }` with only events after `after` |
 | `POST conversations/:id/confirm` | `{ toolUseId, allow }` | sends `user.tool_confirmation` (`allow`/`deny`) |
 | `POST conversations/:id/stop` | — | sends `user.interrupt` |
 
@@ -79,6 +79,11 @@ type UiEvent =
   | { id: string; at: string; kind: "status"; text: string }                       // idle/running/budget_reached/error, plain language
 ```
 `status`: `"working" | "waiting" | "needs_approval" | "budget_reached" | "ended" | "error"`. `costUsd` from `session.usage.list_cost` if present.
+
+### Specialists' steps and the events cursor (inside `GET events`)
+The session's own event list only shows a condensed view of subagents, so each poll also lists the session's threads and, in parallel, the events of up to 10 most recently active child threads (advisor threads skipped; archived/terminated threads last updated before the cursor skipped). From a child thread: `agent.tool_use` / `agent.mcp_tool_use` become `activity` for that thread's persona ("Was not allowed to: …" when denied); `agent.message` becomes `activity` "Note: …" (≤300 chars), skipped when it matches the report sent to Atlas. Approval-pending calls, custom tool calls and cross-thread messages are not repeated (they already reach the primary list). If listing threads fails, the primary list is returned alone.
+
+All events are merged in time order (`processed_at`, then id). `cursor` is an opaque string (`c1.` + base64url of `timestamp|id`); send it back as `after` and get only events strictly after it. It trails the newest event by 5 seconds, because thread lists are read at slightly different moments and a child event can appear late; the browser de-duplicates by id, so the re-sent tail is harmless. Events not yet processed (no timestamp) are always included. A plain event id in `after` (older clients) still works: everything after that event in the merged list.
 
 ### Opening pull requests (inside `GET events`)
 For each `agent.custom_tool_use` named `open_pull_request` with no matching `user.custom_tool_result` yet:

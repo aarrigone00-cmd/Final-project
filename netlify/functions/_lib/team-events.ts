@@ -50,17 +50,6 @@ export function threadNames(events: SessionEvent[], extra: Record<string, string
   return names;
 }
 
-/** Thread ids referenced by events that aren't covered by `session.thread_created`. */
-export function unknownThreadIds(events: SessionEvent[]): string[] {
-  const known = new Set(Object.keys(threadNames(events)));
-  const ids = new Set<string>();
-  for (const e of events) {
-    const tid = threadIdOf(e);
-    if (tid && !known.has(tid)) ids.add(tid);
-  }
-  return [...ids];
-}
-
 function threadIdOf(e: SessionEvent): string | null {
   const tid = (e as { session_thread_id?: unknown }).session_thread_id;
   return typeof tid === "string" && tid ? tid : null;
@@ -240,6 +229,167 @@ export function eventsAfter(events: UiEvent[], after: string | null): UiEvent[] 
   if (!after) return events;
   const i = events.findIndex((e) => e.id === after);
   return i < 0 ? events : events.slice(i + 1);
+}
+
+/** One copy per event id, preferring the processed copy (queued user events can appear twice). */
+export function dedupeEvents(events: SessionEvent[]): SessionEvent[] {
+  const at = new Map<string, number>();
+  const out: SessionEvent[] = [];
+  for (const e of events) {
+    const i = e.id ? at.get(e.id) : undefined;
+    if (i === undefined) {
+      if (e.id) at.set(e.id, out.length);
+      out.push(e);
+    } else if (!out[i].processed_at && e.processed_at) {
+      out[i] = e;
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- subagent threads
+
+/** What the handler needs to know about one session thread (from `sessions.threads.list`). */
+export interface ThreadInfo {
+  id: string;
+  agentName: string | null;
+  advisor: boolean;
+  /** null for the primary thread. */
+  parentThreadId: string | null;
+  status: string;
+  archived: boolean;
+  updatedAt: string;
+}
+
+export const MAX_CHILD_THREADS = 10;
+const NOTE_MAX = 300;
+
+function sameText(s: string): string {
+  return s.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * A specialist's own steps, from its thread's event list: tool calls become `activity`, plain
+ * assistant text becomes an `activity` "Note: ...". Skipped because the primary list already
+ * shows them: tool calls waiting for approval and custom tool calls (cross-posted to the primary
+ * thread), messages to/from other threads (delegations), and a note identical to the report.
+ */
+export function mapThreadEvents(events: SessionEvent[], persona: string): UiEvent[] {
+  const reports = new Set<string>();
+  for (const e of events) {
+    if (e.type === "agent.thread_message_sent") reports.add(sameText(textOf(e.content)));
+  }
+  const out: UiEvent[] = [];
+  const seen = new Set<string>();
+  for (const e of events) {
+    if (!e.id || seen.has(e.id)) continue;
+    seen.add(e.id);
+    const at = e.processed_at ?? new Date().toISOString();
+    if (e.type === "agent.tool_use" || e.type === "agent.mcp_tool_use") {
+      if (e.evaluated_permission === "ask") continue;
+      const summary = summarizeTool(e.name, e.input);
+      const text = e.evaluated_permission === "deny" ? `Was not allowed to: ${summary}` : summary;
+      out.push({ id: e.id, at, kind: "activity", agent: persona, text });
+    } else if (e.type === "agent.message") {
+      const text = textOf(e.content);
+      if (!text || reports.has(sameText(text))) continue;
+      out.push({ id: e.id, at, kind: "activity", agent: persona, text: `Note: ${short(text, NOTE_MAX)}` });
+    }
+  }
+  return out;
+}
+
+/**
+ * Child threads worth listing events for: not the primary, not advisor consultations, at most the
+ * 10 most recently active; finished (archived/terminated) threads last updated before the cursor
+ * are skipped because everything in them was already returned.
+ */
+export function childThreadsToRead(threads: ThreadInfo[], cursor: Cursor | null): ThreadInfo[] {
+  return threads
+    .filter((t) => t.parentThreadId && !t.advisor)
+    .filter((t) => !(cursor && (t.archived || t.status === "terminated") && timeKey(t.updatedAt) < timeKey(cursor.at)))
+    .sort((a, b) => (timeKey(b.updatedAt) < timeKey(a.updatedAt) ? -1 : timeKey(b.updatedAt) > timeKey(a.updatedAt) ? 1 : 0))
+    .slice(0, MAX_CHILD_THREADS);
+}
+
+// ---------------------------------------------------------------- merged timeline + cursor
+
+export interface Cursor {
+  at: string;
+  id: string;
+}
+
+/**
+ * Events from several threads are listed at slightly different moments, so a child event can show
+ * up after a newer primary event was already returned. The cursor therefore trails the newest
+ * event by this much; the browser de-duplicates by id, so the re-sent tail is harmless.
+ */
+export const CURSOR_LAG_MS = 5_000;
+const CURSOR_PREFIX = "c1.";
+
+/** Sortable key for an ISO timestamp, keeping sub-millisecond digits. */
+export function timeKey(at: string): string {
+  const ms = Date.parse(at);
+  if (!Number.isFinite(ms)) return at;
+  const frac = (/\.(\d+)/.exec(at)?.[1] ?? "").slice(0, 9).padEnd(9, "0");
+  return `${new Date(ms).toISOString().slice(0, 19)}.${frac}`;
+}
+
+export function compareEvents(a: { at: string; id: string }, b: { at: string; id: string }): number {
+  const ka = timeKey(a.at);
+  const kb = timeKey(b.at);
+  if (ka !== kb) return ka < kb ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+export function encodeCursor(c: Cursor): string {
+  return CURSOR_PREFIX + Buffer.from(`${c.at}|${c.id}`, "utf8").toString("base64url");
+}
+
+/** null for anything that isn't a cursor from encodeCursor (e.g. a plain event id from older clients). */
+export function decodeCursor(s: string | null): Cursor | null {
+  if (!s || !s.startsWith(CURSOR_PREFIX)) return null;
+  const raw = Buffer.from(s.slice(CURSOR_PREFIX.length), "base64url").toString("utf8");
+  const bar = raw.indexOf("|");
+  if (bar < 0) return null;
+  const at = raw.slice(0, bar);
+  if (!Number.isFinite(Date.parse(at))) return null;
+  return { at, id: raw.slice(bar + 1) };
+}
+
+/** All sources in time order (processed_at, then id); the first copy of an id wins. */
+export function mergeTimeline(sources: UiEvent[][]): UiEvent[] {
+  const seen = new Set<string>();
+  const out: UiEvent[] = [];
+  for (const list of sources) {
+    for (const e of list) {
+      if (seen.has(e.id)) continue;
+      seen.add(e.id);
+      out.push(e);
+    }
+  }
+  return out.sort(compareEvents);
+}
+
+/**
+ * Events strictly after `after` plus the next cursor. `after` may be a cursor (new clients) or a
+ * plain event id (older clients: everything after that event in the merged list). Events not yet
+ * processed (`queued` ids, timestamped "now") are always included and never move the cursor.
+ */
+export function pageAfter(all: UiEvent[], after: string | null, queued: ReadonlySet<string> = new Set()): { events: UiEvent[]; cursor: string | null } {
+  const cur = decodeCursor(after);
+  let events: UiEvent[];
+  if (cur) events = all.filter((e) => queued.has(e.id) || compareEvents(e, cur) > 0);
+  else events = eventsAfter(all, after);
+
+  let newest: string | null = null;
+  for (const e of all) if (!queued.has(e.id) && (newest === null || timeKey(e.at) > timeKey(newest))) newest = e.at;
+  let next: Cursor | null = cur;
+  if (newest !== null) {
+    const boundary: Cursor = { at: new Date(Date.parse(newest) - CURSOR_LAG_MS).toISOString(), id: "" };
+    if (!next || compareEvents(boundary, next) > 0) next = boundary;
+  }
+  return { events, cursor: next ? encodeCursor(next) : after };
 }
 
 // ---------------------------------------------------------------- status
