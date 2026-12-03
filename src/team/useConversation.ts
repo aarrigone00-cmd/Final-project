@@ -8,6 +8,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isAbort, teamApi, TeamApiError } from "./api";
 import type { SessionStatus, UiEvent } from "./types";
 
+/** If the server hasn't started working this long after a send, trust its status again. */
+const OPTIMISTIC_MAX_MS = 60_000;
+
 const FAST = 2000;
 const SLOW = 10000;
 
@@ -41,6 +44,8 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
   authLost.current = onAuthLost;
   /** Status forced locally (e.g. right after sending) until the server confirms something newer. */
   const optimistic = useRef<SessionStatus | null>(null);
+  /** When the optimistic status was set; it gives up after OPTIMISTIC_MAX_MS if the server never confirms. */
+  const optimisticSince = useRef(0);
   const pendingNudge = useRef<{ id: string; status: SessionStatus | null } | null>(null);
 
   /**
@@ -81,8 +86,16 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
       if (typeof res.cursor === "string" && res.cursor) lastId.current = res.cursor;
       else if (incoming.length) lastId.current = incoming[incoming.length - 1].id;
       else if (first) lastId.current = lastId.current ?? "";
-      // An optimistic "working" holds until the server reports working (or anything new arrives).
-      if (optimistic.current && (res.status === "working" || res.status === "needs_approval" || incoming.length)) {
+      // An optimistic "working" holds until the server reports it is working, reaches a final state,
+      // or something new arrives from an agent. The echo of the user's own message doesn't count:
+      // it shows up before the session leaves "idle", and treating it as news slowed polling to 10s.
+      const fromAgents = incoming.some((e) => e.kind !== "user");
+      const settled = res.status === "budget_reached" || res.status === "ended" || res.status === "error";
+      const expired = Date.now() - optimisticSince.current > OPTIMISTIC_MAX_MS;
+      if (
+        optimistic.current &&
+        (res.status === "working" || res.status === "needs_approval" || settled || fromAgents || expired)
+      ) {
         optimistic.current = null;
       }
       statusRef.current = res.status;
@@ -132,6 +145,7 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
     const early = pendingNudge.current?.id === id ? pendingNudge.current : null;
     pendingNudge.current = null;
     optimistic.current = early?.status ?? null;
+    optimisticSince.current = Date.now();
     setState({ ...EMPTY, loading: !!id, status: early?.status ?? null });
     if (!id) return;
     void poll();
@@ -164,6 +178,7 @@ export function useConversation(id: string | null, onAuthLost: () => void) {
         return;
       }
       optimistic.current = status;
+      optimisticSince.current = Date.now();
       if (status) setState((p) => ({ ...p, status }));
       schedule(600);
     },
